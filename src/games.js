@@ -1,0 +1,44 @@
+'use strict';
+
+const LAUNCHER_ORIGIN = 'http://127.0.0.1:8941';
+const BUTTERFLY_URL = 'http://127.0.0.1:8940/';
+
+const GAMES = Object.freeze([
+  Object.freeze({
+    id: 'butterfly',
+    title: 'Butterfly Garden',
+    spoken: 'Butterfly Garden',
+    url: BUTTERFLY_URL,
+    accent: '#2f7d4f',
+    accentEnd: '#a5d8b6',
+    glyph: '🦋',
+    kind: 'server',
+  }),
+  Object.freeze({
+    id: 'penelope',
+    title: 'Penelope the Pangolin',
+    spoken: 'Penelope the Pangolin',
+    url: `${LAUNCHER_ORIGIN}/games/penelope/`,
+    accent: '#8a8b5a',
+    accentEnd: '#efe7d2',
+    glyph: '🐾',
+    kind: 'static',
+  }),
+  Object.freeze({
+    id: 'strawberry',
+    title: "Charlotte's Strawberry Farm",
+    spoken: "Charlotte's Strawberry Farm",
+    url: `${LAUNCHER_ORIGIN}/games/strawberry/`,
+    accent: '#d94f5c',
+    accentEnd: '#7cc47f',
+    glyph: '🍓',
+    kind: 'static',
+  }),
+]);
+
+function resolveGame(id) {
+  if (typeof id !== 'string') return null;
+  return GAMES.find((game) => game.id === id) ?? null;
+}
+
+module.exports = { GAMES, resolveGame, LAUNCHER_ORIGIN, BUTTERFLY_URL };
