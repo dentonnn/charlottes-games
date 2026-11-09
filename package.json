@@ -7,7 +7,8 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
-    "migrate-saves": "electron . --migrate"
+    "migrate-saves": "electron . --migrate",
+    "dist": "electron-packager . \"Charlotte's Games\" --platform=darwin --out=dist --overwrite"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.0",
