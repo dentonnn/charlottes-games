@@ -6,7 +6,8 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test --test-concurrency=1 tests/*.test.mjs"
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "migrate-saves": "electron . --migrate"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.0",

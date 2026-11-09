@@ -4,11 +4,12 @@ const os = require('node:os');
 
 const { GAMES, resolveGame, LAUNCHER_ORIGIN } = require('./games');
 const { startServer } = require('./server');
-const { ensureButterfly, stopButterfly } = require('./butterfly');
+const { ensureButterfly, stopButterfly, probe } = require('./butterfly');
 
 const PORT = 8941;
 const HUB_URL = `${LAUNCHER_ORIGIN}/`;
 const HUB_DIR = path.join(__dirname, '..', 'hub');
+const MIGRATING = process.argv.includes('--migrate');
 const GAME_FILES = {
   '/games/penelope/': path.join(os.homedir(), 'penelope-pangolin', 'index.html'),
   '/games/strawberry/': path.join(
@@ -25,7 +26,15 @@ let win = null;
 let server = null;
 
 const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) {
+if (MIGRATING) {
+  app.whenReady().then(startMigration).catch((error) => {
+    dialog.showErrorBox(
+      "Charlotte's Games",
+      `The save tool could not start.\n\n${error.message}`,
+    );
+    app.quit();
+  });
+} else if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
@@ -65,6 +74,44 @@ async function start() {
   ipcMain.handle('launcher:launch', onLaunch);
 
   createWindow();
+}
+
+async function startMigration() {
+  const http = require('node:http');
+  const { pageHtml } = require('./migrate');
+
+  if (await probe('http://127.0.0.1:8940/', 600)) {
+    dialog.showErrorBox(
+      "Charlotte's Games",
+      'Butterfly Garden is already running. Quit it first, then run the save tool again.',
+    );
+    app.quit();
+    return;
+  }
+
+  const pageServer = http.createServer((_req, res) => {
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(pageHtml());
+  });
+
+  await new Promise((resolve, reject) => {
+    pageServer.once('error', reject);
+    pageServer.listen(8940, '127.0.0.1', resolve);
+  });
+
+  win = new BrowserWindow({
+    width: 900,
+    height: 820,
+    title: "Charlotte's Games — bring the garden across",
+  });
+  win.loadURL('http://127.0.0.1:8940/');
+  win.on('closed', () => {
+    pageServer.close();
+    app.quit();
+  });
 }
 
 function createWindow() {
