@@ -23,7 +23,7 @@ The app lands at `dist/Charlotte's Games-darwin-<arch>/Charlotte's Games.app`. D
 
 - **← → ↑ ↓** move between games.
 - **Enter** (or Space) opens the highlighted game.
-- **Esc** comes back to this hub from any game.
+- **Esc** pauses Butterfly Garden; press it again while the pause menu is open to come back here. In the other games, Esc comes back immediately.
 - **⌘Q** quits — the parent's escape hatch.
 
 Each game then starts on its own Enter/Space, so the whole trip is two presses: pick, then start.

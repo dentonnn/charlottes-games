@@ -24,7 +24,7 @@ Observed journey (`docs/reviews/journey-hub.png`, `journey-penelope.png`, `journ
 
 Limits and accepted trade-offs:
 
-- **Esc shadows butterfly's own Esc → pause.** The pause menu remains reachable from the on-screen ⏸ (trackpad); it is parent-facing. Decided in the spec (§3.3) before build.
+- **Esc in butterfly is a two-step exit**: the first press opens the game's own pause menu, the second returns to the hub — deliberately, so play is never cut off mid-flight. Penelope and Strawberry exit on one Esc. Verified by a dedicated wiring test.
 - **Alligator Ice Cream and Alphabet Buddies are absent** pending their own revamps: Alligator needs a home and a keyboard start; Alphabet is unplayable in Electron because it requires `SpeechRecognition`. Showing only verified games was the agreed rule.
 - **No real child play session yet.** Pacing, reach and whether she takes to the two-press path remain unverified; this is the honest gate on "product accepted" in the full sense.
 - **The migration round-trip was proven with seeded keys.** Her actual browser profile was not read; the tool is generic and runs in whichever browser she played in.

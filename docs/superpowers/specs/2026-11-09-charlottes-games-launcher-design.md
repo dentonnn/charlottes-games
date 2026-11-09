@@ -28,7 +28,7 @@ Definition of done (from the brief):
 
 1. **Form:** a small Electron app — one fullscreen window, no browser chrome, window-level key handling, clean quit. Not a Chrome app window; not a native Swift shell.
 2. **Serving and saves:** butterfly stays exactly where it is — `./serve.sh` / `node tools/serve.mjs` on `127.0.0.1:8940`. The launcher runs its own static server on another port for the hub and the single-file games. Her butterfly progress is origin-scoped and must not move.
-3. **Returning:** Esc returns to the hub from any game, handled in the Electron main process so it works while a game has focus. No per-game back buttons in v1. **Builder-check finding:** butterfly binds Esc to its pause menu, so a global Esc makes that keyboard path unavailable. Accepted trade-off — pause stays reachable via the on-screen ⏸ with a trackpad, and the pause menu is parent-facing, not part of the child's play loop. Recorded here as a decision, not an accident.
+3. **Returning:** in butterfly, Esc first goes to the game — it opens its own pause menu — and a second Esc, while that menu is open, returns to the hub. Penelope and Strawberry return on the first Esc. The preload decides from the page itself: on 8940 it checks the pause menu's `hidden` state before taking the key. Revised 9 Nov 2026 at the parent's request: a global Esc swallowed butterfly's pause and made the jump out of gameplay jarring. No per-game back buttons.
 4. **Kiosk and quit:** fullscreen, no tabs or address bar. Esc from a game → hub; Esc on the hub does nothing. The parent escape hatch is Cmd+Q. Nothing a four-year-old can do ends the session.
 5. **Selection:** one large highlighted tile, arrows to move, Enter to launch, the game's name spoken on highlight. Press 1 chooses the game; press 2 is the game's own Start — keeping the two-press target honest.
 6. **Order and resting games:** only verified, launcher-worthy games appear; a broken game is hidden, never greyed out. Order: Butterfly, Penelope, Strawberry. Alphabet and Alligator are hidden until their own revamps, so v1 ships three playable tiles.
@@ -132,4 +132,4 @@ Facts that shaped this design, verified on disk: only butterfly uses `localStora
 | A Finder-launched app cannot resolve `node` from PATH | Spawn butterfly's server with `process.execPath` + `ELECTRON_RUN_AS_NODE=1` |
 | The "Home affordance in the hub chrome" was contradictory | Esc only; footer hint on the hub; no overlay chrome |
 | `speechSynthesis` may be missing or silent in Electron | Spike before finalising the hub; `say` shim fallback covers hub names and Penelope narration |
-| Global Esc shadows butterfly's pause menu | Accepted trade-off, recorded in §3.3 |
+| Global Esc shadows butterfly's pause menu | Revised at the parent's request: Esc pauses first, a second Esc returns home; test covers it |

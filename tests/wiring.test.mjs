@@ -74,6 +74,37 @@ test('a crashed game renderer returns home', async () => {
   }
 });
 
+test('butterfly: Esc pauses first, a second Esc returns home', async () => {
+  const app = await _electron.launch({ args: [root] });
+  try {
+    const win = await app.firstWindow();
+    await win.waitForSelector('.tile[aria-selected="true"]');
+
+    await win.evaluate(() => {
+      window.launcher.launch('butterfly');
+    });
+    await win.waitForURL('http://127.0.0.1:8940/', { timeout: 20000 });
+    await win.waitForTimeout(1200);
+
+    for (let i = 0; i < 20; i += 1) {
+      const flying = await win.evaluate(() => window.__bg && window.__bg().paused === false);
+      if (flying) break;
+      await win.keyboard.press('Enter');
+      await win.waitForTimeout(400);
+    }
+    assert.equal(await win.evaluate(() => window.__bg().paused), false);
+
+    await win.keyboard.press('Escape');
+    await win.waitForSelector('.menu:not([hidden])', { timeout: 5000 });
+    assert.match(win.url(), /127\.0\.0\.1:8940/);
+
+    await win.keyboard.press('Escape');
+    await win.waitForURL(/127\.0\.0\.1:8941\//, { timeout: 10000 });
+  } finally {
+    await app.close();
+  }
+});
+
 test('hub selects, validates launches, and Esc returns home', async () => {
   const app = await _electron.launch({ args: [root] });
   try {

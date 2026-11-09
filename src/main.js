@@ -146,13 +146,6 @@ function createWindow() {
   win.loadURL(HUB_URL);
   win.once('ready-to-show', () => win.show());
 
-  win.webContents.on('before-input-event', (event, input) => {
-    if (input.type !== 'keyDown' || input.key !== 'Escape') return;
-    if (isHubUrl(win.webContents.getURL())) return;
-    event.preventDefault();
-    goHome();
-  });
-
   win.webContents.on('did-fail-load', (_event, code, _description, url, isMainFrame) => {
     if (!isMainFrame || isHubUrl(url) || code === -3) return;
     goHome("That game didn't open — try another.");
