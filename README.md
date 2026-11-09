@@ -40,7 +40,9 @@ npm run migrate-saves
 2. In the window that opened, paste it and press **Restore into this app**.
 3. Quit with ⌘Q, then open Charlotte's Games. **Continue** should load her garden.
 
-Only `butterfly-garden.*` keys are copied. Run this once; afterwards the app keeps its own saves. If Butterfly Garden's server is already running, quit it first — the tool needs port 8940.
+Only `butterfly-garden.*` keys are copied. Run this once; afterwards the app keeps its own saves. If progress already exists in the app, the tool asks before replacing it. If Butterfly Garden's server is already running, quit it first — the tool needs port 8940.
+
+> **Do not rename the app** (`name` in `package.json`). macOS keys the app's save profile to that name — renaming it starts an empty profile and her garden disappears.
 
 ## Add or remove a game
 

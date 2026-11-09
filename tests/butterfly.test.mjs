@@ -68,3 +68,35 @@ test('stopButterfly kills only a spawned child', async (t) => {
   stopButterfly();
   assert.equal(fakeChild.killed, true);
 });
+
+test('spawn errors do not crash the wait', async (t) => {
+  const { EventEmitter } = await import('node:events');
+  const emitter = new EventEmitter();
+  t.after(() => stopButterfly());
+
+  const result = await ensureButterfly({
+    probeFn: async () => false,
+    spawn: () => emitter,
+    intervalMs: 1,
+    attempts: 3,
+  });
+
+  emitter.emit('error', new Error('spawn failed'));
+  assert.deepEqual(result, { ok: false, started: false });
+});
+
+test('a second ensure kills the previous child instead of leaking it', async (t) => {
+  t.after(() => stopButterfly());
+  const children = [];
+  const spawn = () => {
+    const child = { killed: false, kill() { this.killed = true; } };
+    children.push(child);
+    return child;
+  };
+
+  await ensureButterfly({ probeFn: async () => false, spawn, intervalMs: 1, attempts: 1 });
+  await ensureButterfly({ probeFn: async () => false, spawn, intervalMs: 1, attempts: 1 });
+
+  assert.equal(children.length, 2);
+  assert.equal(children[0].killed, true);
+});

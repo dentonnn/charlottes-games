@@ -7,6 +7,73 @@ import { _electron } from 'playwright';
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const HUB_URL = 'http://127.0.0.1:8941/';
 
+test('application menu exposes quit only', async () => {
+  const app = await _electron.launch({ args: [root] });
+  try {
+    const roles = await app.evaluate(({ Menu }) => {
+      const menu = Menu.getApplicationMenu();
+      if (!menu) return [];
+      const out = [];
+      for (const item of menu.items) {
+        if (item.submenu) out.push(...item.submenu.items.map((sub) => sub.role ?? sub.label));
+        else out.push(item.role ?? item.label);
+      }
+      return out;
+    });
+    assert.deepEqual(roles, ['quit']);
+  } finally {
+    await app.close();
+  }
+});
+
+test('a failed game load returns home with a toast', async () => {
+  const app = await _electron.launch({ args: [root] });
+  try {
+    const win = await app.firstWindow();
+    await win.waitForSelector('.tile[aria-selected="true"]');
+
+    await win.goto('http://127.0.0.1:9/broken').catch(() => {});
+    await win.waitForURL(/127\.0\.0\.1:8941\//, { timeout: 15000 });
+    await win.waitForSelector('.toast.show');
+    assert.match(await win.locator('#toast').textContent(), /didn't open/);
+  } finally {
+    await app.close();
+  }
+});
+
+test('a crashed game renderer returns home', async () => {
+  const app = await _electron.launch({ args: [root] });
+  try {
+    const win = await app.firstWindow();
+    await win.waitForSelector('.tile[aria-selected="true"]');
+
+    await win.evaluate(() => {
+      window.launcher.launch('penelope');
+    });
+    await win.waitForURL(/\/games\/penelope\//);
+    await win.waitForTimeout(300);
+
+    await app.evaluate(({ BrowserWindow }) => {
+      const wc = BrowserWindow.getAllWindows()[0].webContents;
+      wc.emit('render-process-gone', {}, { reason: 'crashed' });
+    });
+
+    const url = await app.evaluate(async ({ BrowserWindow }) => {
+      const wc = BrowserWindow.getAllWindows()[0].webContents;
+      for (let i = 0; i < 150; i += 1) {
+        const current = new URL(wc.getURL());
+        if (current.port === '8941' && current.pathname === '/') return wc.getURL();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      throw new Error('renderer did not return home');
+    });
+
+    assert.match(url, /127\.0\.0\.1:8941\/\?toast=/);
+  } finally {
+    await app.close();
+  }
+});
+
 test('hub selects, validates launches, and Esc returns home', async () => {
   const app = await _electron.launch({ args: [root] });
   try {

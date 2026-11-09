@@ -12,6 +12,7 @@ const GAMES = Object.freeze([
     accent: '#2f7d4f',
     accentEnd: '#a5d8b6',
     glyph: '🦋',
+    ink: '#ffffff',
     kind: 'server',
   }),
   Object.freeze({
@@ -22,6 +23,7 @@ const GAMES = Object.freeze([
     accent: '#77874a',
     accentEnd: '#e9e1c2',
     glyph: '🐾',
+    ink: '#3f3a24',
     kind: 'static',
   }),
   Object.freeze({
@@ -32,6 +34,7 @@ const GAMES = Object.freeze([
     accent: '#d94f5c',
     accentEnd: '#f0a58f',
     glyph: '🍓',
+    ink: '#ffffff',
     kind: 'static',
   }),
 ]);
@@ -41,4 +44,8 @@ function resolveGame(id) {
   return GAMES.find((game) => game.id === id) ?? null;
 }
 
-module.exports = { GAMES, resolveGame, LAUNCHER_ORIGIN, BUTTERFLY_URL };
+function filterAvailable(games, fileFor, exists) {
+  return games.filter((game) => game.kind === 'server' || exists(fileFor(game)));
+}
+
+module.exports = { GAMES, resolveGame, filterAvailable, LAUNCHER_ORIGIN, BUTTERFLY_URL };

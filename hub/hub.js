@@ -19,6 +19,7 @@
       tile.setAttribute('role', 'option');
       tile.style.setProperty('--accent', game.accent);
       tile.style.setProperty('--accent-end', game.accentEnd);
+      tile.style.setProperty('--tile-ink', game.ink || '#ffffff');
 
       const glyph = document.createElement('span');
       glyph.className = 'glyph';
@@ -34,10 +35,6 @@
         selected = index;
         update();
         launch();
-      });
-      tile.addEventListener('mouseenter', () => {
-        selected = index;
-        update();
       });
 
       tilesEl.append(tile);
@@ -120,6 +117,9 @@
   if (window.launcher && window.launcher.onToast) {
     window.launcher.onToast(showToast);
   }
+
+  const requestedToast = new URLSearchParams(window.location.search).get('toast');
+  if (requestedToast) showToast(requestedToast);
 
   build();
 })();

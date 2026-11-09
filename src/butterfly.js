@@ -33,10 +33,25 @@ async function ensureButterfly({
 } = {}) {
   if (await probeFn(BUTTERFLY_URL)) return { ok: true, started: false };
 
-  child = spawn(process.execPath, [path.join(root, 'tools', 'serve.mjs'), '8940'], {
+  if (child) {
+    try {
+      child.kill();
+    } catch {
+      // already gone
+    }
+    child = null;
+  }
+
+  const spawned = spawn(process.execPath, [path.join(root, 'tools', 'serve.mjs'), '8940'], {
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
     stdio: 'ignore',
   });
+  child = spawned;
+  if (spawned && typeof spawned.on === 'function') {
+    spawned.on('error', () => {
+      // the poll below reports the failure; never throw from a spawn error
+    });
+  }
 
   for (let i = 0; i < attempts; i += 1) {
     await new Promise((resolve) => setTimeout(resolve, intervalMs));

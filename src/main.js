@@ -1,8 +1,9 @@
-const { app, BrowserWindow, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron');
 const path = require('node:path');
 const os = require('node:os');
+const { existsSync } = require('node:fs');
 
-const { GAMES, resolveGame, LAUNCHER_ORIGIN } = require('./games');
+const { GAMES, filterAvailable, LAUNCHER_ORIGIN } = require('./games');
 const { startServer } = require('./server');
 const { ensureButterfly, stopButterfly, probe } = require('./butterfly');
 
@@ -19,6 +20,12 @@ const GAME_FILES = {
     'strawberry catcher.html',
   ),
 };
+
+const AVAILABLE_GAMES = filterAvailable(
+  GAMES,
+  (game) => GAME_FILES[new URL(game.url).pathname],
+  existsSync,
+);
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
@@ -66,12 +73,18 @@ async function start() {
   }
 
   ipcMain.on('launcher:games', (event) => {
-    event.returnValue = GAMES;
+    event.returnValue = AVAILABLE_GAMES;
   });
   ipcMain.on('launcher:home', () => {
-    if (win && !win.isDestroyed() && win.webContents.getURL() !== HUB_URL) goHome();
+    if (win && !win.isDestroyed() && !isHubUrl(win.webContents.getURL())) goHome();
   });
   ipcMain.handle('launcher:launch', onLaunch);
+
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      { label: "Charlotte's Games", submenu: [{ role: 'quit' }] },
+    ]),
+  );
 
   createWindow();
 }
@@ -135,15 +148,18 @@ function createWindow() {
 
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown' || input.key !== 'Escape') return;
-    if (win.webContents.getURL() === HUB_URL) return;
+    if (isHubUrl(win.webContents.getURL())) return;
     event.preventDefault();
     goHome();
   });
 
   win.webContents.on('did-fail-load', (_event, code, _description, url, isMainFrame) => {
-    if (!isMainFrame || url === HUB_URL || code === -3) return;
-    goHome();
-    toast("That game didn't open — try another.");
+    if (!isMainFrame || isHubUrl(url) || code === -3) return;
+    goHome("That game didn't open — try another.");
+  });
+
+  win.webContents.on('render-process-gone', () => {
+    goHome("That game didn't open — try another.");
   });
 }
 
@@ -151,18 +167,29 @@ function toast(message) {
   if (win && !win.isDestroyed()) win.webContents.send('launcher:toast', message);
 }
 
-function goHome() {
-  if (win && !win.isDestroyed()) win.loadURL(HUB_URL);
+function isHubUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.origin === LAUNCHER_ORIGIN && parsed.pathname === '/';
+  } catch {
+    return false;
+  }
+}
+
+async function goHome(message) {
+  if (!win || win.isDestroyed()) return;
+  const url = message ? `${HUB_URL}?toast=${encodeURIComponent(message)}` : HUB_URL;
+  await win.loadURL(url);
 }
 
 async function onLaunch(_event, id) {
-  const game = resolveGame(id);
+  const game = AVAILABLE_GAMES.find((entry) => entry.id === id) ?? null;
   if (!game) return false;
 
   if (game.kind === 'server') {
     const ready = await ensureButterfly();
     if (!ready.ok) {
-      toast('That game is still waking up — try again in a moment.');
+      toast("That game didn't open — try another.");
       return false;
     }
   }
@@ -171,7 +198,7 @@ async function onLaunch(_event, id) {
     await win.loadURL(game.url);
     return true;
   } catch {
-    toast("That game didn't open — try another.");
+    // did-fail-load owns the recovery and its toast
     return false;
   }
 }

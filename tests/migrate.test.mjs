@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { _electron } from 'playwright';
 import { pickButterflyKeys, pageHtml } from '../src/migrate.js';
+
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 test('picks only butterfly-garden keys', () => {
   const picked = pickButterflyKeys({
@@ -26,4 +31,56 @@ test('page carries copy and restore controls', () => {
   assert.match(html, /Copy save/);
   assert.match(html, /Restore into this app/);
   assert.match(html, /butterfly-garden\./);
+});
+
+test('a restored save reaches butterfly at 8940', async () => {
+  const migrateApp = await _electron.launch({ args: [root, '--migrate'] });
+  try {
+    const page = await migrateApp.firstWindow();
+    await page.waitForSelector('#restore');
+    await page.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem('butterfly-garden.spring', 'old');
+    });
+
+    const payload = JSON.stringify({
+      'butterfly-garden.spring': 'new',
+      'butterfly-garden.settings': 'settings',
+      other: 'do-not-copy',
+      'butterfly-garden.bad': 5,
+    });
+    await page.fill('#payload', payload);
+    await page.evaluate(() => {
+      window.confirm = () => true;
+    });
+    await page.click('#restore');
+
+    const stored = await page.evaluate(() => ({
+      spring: localStorage.getItem('butterfly-garden.spring'),
+      settings: localStorage.getItem('butterfly-garden.settings'),
+      other: localStorage.getItem('other'),
+      bad: localStorage.getItem('butterfly-garden.bad'),
+    }));
+    assert.equal(stored.spring, 'new');
+    assert.equal(stored.settings, 'settings');
+    assert.equal(stored.other, null);
+    assert.equal(stored.bad, null);
+  } finally {
+    await migrateApp.close();
+  }
+
+  const app = await _electron.launch({ args: [root] });
+  try {
+    const win = await app.firstWindow();
+    await win.waitForSelector('.tile[aria-selected="true"]');
+    await win.evaluate(() => {
+      window.launcher.launch('butterfly');
+    });
+    await win.waitForURL('http://127.0.0.1:8940/', { timeout: 20000 });
+
+    const spring = await win.evaluate(() => localStorage.getItem('butterfly-garden.spring'));
+    assert.equal(spring, 'new');
+  } finally {
+    await app.close();
+  }
 });

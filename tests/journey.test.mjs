@@ -1,14 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import os from 'node:os';
 import path from 'node:path';
+import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const HUB_URL = 'http://127.0.0.1:8941/';
-const reviews = path.join(root, 'docs', 'reviews');
+const reviews =
+  process.env.CHARLOTTES_EVIDENCE_DIR || path.join(os.tmpdir(), 'charlottes-games-evidence');
 
 test('journey: hub → Penelope → hub → Strawberry → hub', async () => {
+  mkdirSync(reviews, { recursive: true });
   const app = await _electron.launch({ args: [root] });
   try {
     const win = await app.firstWindow();

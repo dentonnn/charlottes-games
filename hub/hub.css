@@ -115,6 +115,7 @@ body {
   text-align: center;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.22);
   max-width: 100%;
+  color: var(--tile-ink, #fff);
 }
 
 .hint {

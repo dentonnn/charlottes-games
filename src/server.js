@@ -40,6 +40,13 @@ function startServer({ port = 8941, hubDir, gameFiles = {} }) {
 
       if (gameMap.has(pathname)) {
         const file = gameMap.get(pathname);
+        if (!fs.existsSync(file)) {
+          return send(
+            404,
+            '<!doctype html><meta charset="utf-8"><title>Not here</title><body style="font-family:system-ui;padding:10vh 8vw;background:#fbf6ea;color:#3b352b"><h1>That game isn\'t here.</h1><p>Press Esc to go back.</p></body>',
+            'text/html; charset=utf-8',
+          );
+        }
         return send(200, fs.readFileSync(file), mimeFor(file));
       }
 
@@ -54,7 +61,7 @@ function startServer({ port = 8941, hubDir, gameFiles = {} }) {
 
       return send(200, fs.readFileSync(abs), mimeFor(abs));
     } catch {
-      return send(400, 'bad request');
+      return send(500, 'Something went wrong.');
     }
   });
 

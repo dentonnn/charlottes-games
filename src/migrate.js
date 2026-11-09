@@ -111,6 +111,12 @@ function pageHtml() {
       return;
     }
 
+    const existing = currentKeys();
+    if (Object.keys(existing).length && !window.confirm('Replace the progress already in this app?')) {
+      status.textContent = 'Nothing changed.';
+      return;
+    }
+
     for (const [key, value] of Object.entries(picked)) localStorage.setItem(key, value);
     status.textContent = 'Restored ' + count + ' keys. Quit with ⌘Q and open Charlotte\\'s Games.';
   });
