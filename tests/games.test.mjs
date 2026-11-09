@@ -1,0 +1,25 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { GAMES, resolveGame } from '../src/games.js';
+
+test('manifest has three unique games', () => {
+  assert.equal(GAMES.length, 3);
+  assert.equal(new Set(GAMES.map((g) => g.id)).size, 3);
+});
+
+test('every game points at localhost', () => {
+  for (const game of GAMES) {
+    assert.match(game.url, /^http:\/\/127\.0\.0\.1:\d+\//);
+  }
+});
+
+test('butterfly is the one server-backed game', () => {
+  assert.equal(resolveGame('butterfly').kind, 'server');
+  assert.equal(resolveGame('penelope').kind, 'static');
+  assert.equal(resolveGame('strawberry').kind, 'static');
+});
+
+test('unknown ids resolve to null', () => {
+  assert.equal(resolveGame('alligator'), null);
+  assert.equal(resolveGame('../../etc/passwd'), null);
+});
