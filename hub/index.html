@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Charlotte's Games</title>
-<style>
-    html, body { margin: 0; height: 100%; }
-    #hub { min-height: 100vh; box-sizing: border-box; }
-  </style>
+  <link rel="stylesheet" href="/hub/hub.css">
 </head>
 <body>
-  <main id="hub"></main>
+  <main id="hub" aria-label="Charlotte's games">
+    <div class="tiles" id="tiles" role="listbox" aria-label="Games"></div>
+    <footer class="hint">Esc brings you back here · To quit, hold ⌘ and press Q</footer>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/hub/hub.js" defer></script>
 </body>
 </html>
