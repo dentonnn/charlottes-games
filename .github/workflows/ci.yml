@@ -1,0 +1,54 @@
+name: verify
+
+# The machine half of every pipeline gate (docs/pipeline/README.md).
+# The job name `verify` is the required status check on main; renaming it
+# means updating branch protection in scripts/setup-github.sh.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Tests
+        run: npm test
+
+      - name: Package
+        run: npm run dist
+
+      - name: Packaged check
+        run: npm run verify:packaged
+        env:
+          EVIDENCE_DIR: ci-evidence
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-evidence
+          path: ci-evidence
+          if-no-files-found: ignore
+          retention-days: 14

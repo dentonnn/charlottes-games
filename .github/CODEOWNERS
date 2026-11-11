@@ -1,0 +1,7 @@
+# Every change is reviewed by a human before merge. This repo is T0 in the agent
+# factory (docs/agents/factory.md): the iron-clad rule is not engaged because
+# nothing here touches money mechanics, custody, or deployment.
+#
+# Agents may implement and open PRs. They do not merge, tag, or release.
+
+* @dentonnn

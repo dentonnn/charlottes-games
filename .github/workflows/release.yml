@@ -1,0 +1,78 @@
+name: release
+
+# P3.6 of the pipeline (docs/pipeline/README.md). The tag is the human
+# decision; this job only makes the artifact real. Never triggered by a
+# push to main — releasing is a deliberate act.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to rebuild and attach
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: release
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Tests
+        run: npm test
+
+      - name: Package
+        run: npm run dist
+
+      - name: Packaged check
+        run: npm run verify:packaged
+        env:
+          EVIDENCE_DIR: release-evidence
+
+      - name: Zip the app
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          app="$(node scripts/app-path.mjs)"
+          zip="Charlotte's-Games-${version}-darwin.zip"
+          test -d "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
+          ls -lh ./*.zip
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag="${{ inputs.tag || github.ref_name }}"
+          notes="Unsigned build: the first launch needs right-click -> Open
+          (Gatekeeper), then it opens normally. Do not rename the app: macOS
+          keys her save profile to the app name."
+          gh release create "$tag" ./Charlotte's-Games-*.zip \
+            --title "Charlotte's Games v${version}" \
+            --generate-notes \
+            --notes "$notes"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-evidence
+          path: release-evidence
+          if-no-files-found: ignore
+          retention-days: 30

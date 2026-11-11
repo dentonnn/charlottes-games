@@ -8,7 +8,10 @@
     "start": "electron .",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "migrate-saves": "electron . --migrate",
-    "dist": "electron-packager . \"Charlotte's Games\" --platform=darwin --out=dist --overwrite"
+    "dist": "electron-packager . \"Charlotte's Games\" --platform=darwin --out=dist --overwrite",
+    "verify:packaged": "node scripts/check-packaged.mjs",
+    "verify": "npm test && npm run verify:packaged",
+    "setup:github": "bash scripts/setup-github.sh"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.0",
