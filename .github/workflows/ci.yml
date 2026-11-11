@@ -33,8 +33,23 @@ jobs:
       - name: Install
         run: npm ci
 
+      # The suite must not depend on the developer's home directory: the real
+      # games live outside the repo, so CI points the launcher at fixtures.
+      - name: Fixtures
+        run: |
+          d="$RUNNER_TEMP/games"
+          mkdir -p "$d/penelope-pangolin"
+          echo '<!doctype html><title>Penelope</title>' \
+            > "$d/penelope-pangolin/index.html"
+          echo '<!doctype html><title>Strawberry</title>' \
+            > "$d/strawberry.html"
+
       - name: Tests
         run: npm test
+        env:
+          PENELOPE_FILE: ${{ runner.temp }}/games/penelope-pangolin/index.html
+          STRAWBERRY_FILE: ${{ runner.temp }}/games/strawberry.html
+          CHARLOTTES_EVIDENCE_DIR: ${{ runner.temp }}/evidence
 
       - name: Package
         run: npm run dist
@@ -43,6 +58,8 @@ jobs:
         run: npm run verify:packaged
         env:
           EVIDENCE_DIR: ci-evidence
+          PENELOPE_FILE: ${{ runner.temp }}/games/penelope-pangolin/index.html
+          STRAWBERRY_FILE: ${{ runner.temp }}/games/strawberry.html
 
       - name: Upload evidence
         if: always()

@@ -12,13 +12,11 @@ const HUB_URL = `${LAUNCHER_ORIGIN}/`;
 const HUB_DIR = path.join(__dirname, '..', 'hub');
 const MIGRATING = process.argv.includes('--migrate');
 const GAME_FILES = {
-  '/games/penelope/': path.join(os.homedir(), 'penelope-pangolin', 'index.html'),
-  '/games/strawberry/': path.join(
-    os.homedir(),
-    'repos',
-    'Strawberry Catcher',
-    'strawberry catcher.html',
-  ),
+  '/games/penelope/':
+    process.env.PENELOPE_FILE ?? path.join(os.homedir(), 'penelope-pangolin', 'index.html'),
+  '/games/strawberry/':
+    process.env.STRAWBERRY_FILE ??
+    path.join(os.homedir(), 'repos', 'Strawberry Catcher', 'strawberry catcher.html'),
 };
 
 const AVAILABLE_GAMES = filterAvailable(

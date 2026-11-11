@@ -1,11 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const HUB_URL = 'http://127.0.0.1:8941/';
+
+// Butterfly Garden is a separate project. When it is not installed (CI), tests that need the real
+// game skip instead of asserting against a fixture that is not the game.
+const BUTTERFLY_ROOT =
+  process.env.BUTTERFLY_ROOT || path.join(os.homedir(), 'butterfly-garden');
+const hasButterfly = fs.existsSync(path.join(BUTTERFLY_ROOT, 'tools', 'serve.mjs'));
 
 test('application menu exposes quit only', async () => {
   const app = await _electron.launch({ args: [root] });
@@ -74,7 +82,11 @@ test('a crashed game renderer returns home', async () => {
   }
 });
 
-test('butterfly: Esc pauses first, a second Esc returns home', async () => {
+test('butterfly: Esc pauses first, a second Esc returns home', async (t) => {
+  if (!hasButterfly) {
+    t.skip(`butterfly-garden not installed at ${BUTTERFLY_ROOT}`);
+    return;
+  }
   const app = await _electron.launch({ args: [root] });
   try {
     const win = await app.firstWindow();
