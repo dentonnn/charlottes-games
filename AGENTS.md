@@ -18,6 +18,13 @@ CI (`.github/workflows/ci.yml`) is the authority: `npm ci` → tests with fixtur
 dist` → `verify:packaged`. `npm run verify` alone reuses whatever is already in `dist/`, so rebuild
 after touching `src/` or `hub/`.
 
+## Continuation checkpoint
+
+Read `docs/handovers/2026-11-12-pipeline-checkpoint.md` before resuming work here. It records where
+the branch stands against `main`, what is verified, the four human gates and which Linear issue each
+belongs to, the decisions behind the design, and the traps (fixed ports, two-step Esc, `verify` does
+not rebuild `dist/`).
+
 ## Tests — what bites
 
 - **The suite needs the real games, or env vars.** `PENELOPE_FILE` (default
