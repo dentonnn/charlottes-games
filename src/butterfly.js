@@ -6,7 +6,8 @@ const os = require('node:os');
 const childProcess = require('node:child_process');
 
 const BUTTERFLY_URL = 'http://127.0.0.1:8940/';
-const DEFAULT_ROOT = path.join(os.homedir(), 'butterfly-garden');
+const DEFAULT_ROOT =
+  process.env.BUTTERFLY_ROOT || path.join(os.homedir(), 'butterfly-garden');
 
 let child = null;
 

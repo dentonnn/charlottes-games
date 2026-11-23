@@ -1,0 +1,71 @@
+name: verify
+
+# The machine half of every pipeline gate (docs/pipeline/README.md).
+# The job name `verify` is the required status check on main; renaming it
+# means updating branch protection in scripts/setup-github.sh.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # The suite must not depend on the developer's home directory: the real
+      # games live outside the repo, so CI points the launcher at fixtures.
+      - name: Fixtures
+        run: |
+          d="$RUNNER_TEMP/games"
+          mkdir -p "$d/penelope-pangolin"
+          echo '<!doctype html><title>Penelope</title>' \
+            > "$d/penelope-pangolin/index.html"
+          echo '<!doctype html><title>Strawberry</title>' \
+            > "$d/strawberry.html"
+
+      - name: Tests
+        run: npm test
+        env:
+          PENELOPE_FILE: ${{ runner.temp }}/games/penelope-pangolin/index.html
+          STRAWBERRY_FILE: ${{ runner.temp }}/games/strawberry.html
+          CHARLOTTES_EVIDENCE_DIR: ${{ runner.temp }}/evidence
+
+      - name: Package
+        run: npm run dist
+
+      - name: Packaged check
+        run: npm run verify:packaged
+        env:
+          EVIDENCE_DIR: ci-evidence
+          PENELOPE_FILE: ${{ runner.temp }}/games/penelope-pangolin/index.html
+          STRAWBERRY_FILE: ${{ runner.temp }}/games/strawberry.html
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-evidence
+          path: ci-evidence
+          if-no-files-found: ignore
+          retention-days: 14

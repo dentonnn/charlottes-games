@@ -1,11 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright';
 import { pickButterflyKeys, pageHtml } from '../src/migrate.js';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+
+// The migration round-trip needs the real Butterfly Garden. Without it (CI) the pure-function tests
+// still run and this one skips rather than pretending.
+const BUTTERFLY_ROOT =
+  process.env.BUTTERFLY_ROOT || path.join(os.homedir(), 'butterfly-garden');
+const hasButterfly = fs.existsSync(path.join(BUTTERFLY_ROOT, 'tools', 'serve.mjs'));
 
 test('picks only butterfly-garden keys', () => {
   const picked = pickButterflyKeys({
@@ -33,7 +41,11 @@ test('page carries copy and restore controls', () => {
   assert.match(html, /butterfly-garden\./);
 });
 
-test('a restored save reaches butterfly at 8940', async () => {
+test('a restored save reaches butterfly at 8940', async (t) => {
+  if (!hasButterfly) {
+    t.skip(`butterfly-garden not installed at ${BUTTERFLY_ROOT}`);
+    return;
+  }
   const migrateApp = await _electron.launch({ args: [root, '--migrate'] });
   try {
     const page = await migrateApp.firstWindow();
